@@ -44,7 +44,7 @@ Your PR title should follow Conventional Commits format for automatic versioning
   - fix: resolve a bug
   - feat!: breaking change
   
-This will automatically bump the version when merged to master.
+This will automatically bump the version when merged to main.
 -->
 
 ## 📸 Screenshots (if applicable)

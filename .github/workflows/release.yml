@@ -1,17 +1,21 @@
 # ============================================================================
 # 🚀 Automated Semantic Release
 # ============================================================================
-# Chain: CI on master (green) → semantic-release (version bump, CHANGELOG.md, tag, GitHub release)
+# Chain: CI on main (green) → semantic-release (version bump, CHANGELOG.md, tag, GitHub release)
 # → release binaries for every platform (build.yml) → publish: archives, SHA256SUMS and
 # build-provenance attestations attached to the release.
 #
 # semantic-release reads the conventional commits since the last v* tag (rules in
 # .releaserc.json): feat → minor, fix / perf / revert → patch, a breaking change → major, anything
-# else → no release. Its release commit `chore(release): v<version> [skip ci]` is pushed to master
-# with the ff-renovate GitHub App token: a push made with GITHUB_TOKEN would not start the
-# workflows that should follow it, and the App is the master ruleset's bypass actor.
+# else → no release. Its release commit `chore(release): v<version> [skip ci]` is pushed to main
+# with the built-in GITHUB_TOKEN. A push made with that token starts no other workflow, which is
+# fine here: the binaries are built by later jobs of this same run. If main ever gets a ruleset
+# that blocks direct pushes, this push needs a token that may bypass it.
 #
-# Manual runs (workflow_dispatch on master):
+# Nothing is released until a v* tag exists: without one, semantic-release would treat the whole
+# history as unreleased and publish 1.0.0.
+#
+# Manual runs (workflow_dispatch on main):
 # - dry_run=true: semantic-release reports what it would release and changes nothing.
 # - build_version=<version>: no semantic-release; build the existing tag v<version> and attach
 #   the binaries to its release, creating the release (with generated notes) when the tag has
@@ -25,14 +29,14 @@
 name: 🚀 Release
 
 on:
-  # Safe here: the jobs check out master (or a tag on master), never the triggering run's code,
-  # and use none of its artifacts; the release job also requires a push to master of this
+  # Safe here: the jobs check out main (or a tag on main), never the triggering run's code,
+  # and use none of its artifacts; the release job also requires a push to main of this
   # repository, because the branch filter alone matches a fork's pull request from a branch
-  # named master.
+  # named main.
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ["🧪 CI Pipeline"]
     types: [completed]
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -72,28 +76,22 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       !contains(github.event.workflow_run.head_commit.message, '[skip ci]') &&
       !contains(github.event.workflow_run.head_commit.message, 'chore(release)'))
+    # Push the release commit and tag, create the release, comment on released issues/PRs.
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     # The arsenal action reports a release by comparing the VERSION file before and after
     # semantic-release runs (.releaserc.json's prepareCmd rewrites it).
     outputs:
       released: ${{ steps.release.outputs.released }}
       version: ${{ steps.release.outputs.version }}
     steps:
-      - name: 🔑 Generate GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ secrets.RENOVATE_APP_ID }}
-          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
-          # Push the release commit and tag, create the release, comment on released issues/PRs.
-          permission-contents: write
-          permission-issues: write
-          permission-pull-requests: write
       - name: 📥 Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-          token: ${{ steps.app-token.outputs.token }}
       - name: 🦀 Setup Rust (for `cargo update` in prepareCmd)
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master @ 2026-10-23
         with:
@@ -102,14 +100,25 @@ jobs:
       # rewrites the version; a fresh runner has no registry index, so populate it first.
       - name: 📦 Prime the cargo registry cache
         run: cargo fetch --locked
+      - name: 🏷️ Check for a baseline version tag
+        id: baseline
+        run: |
+          if [ -n "$(git tag --merged HEAD --list 'v[0-9]*')" ]; then
+            echo "tagged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tagged=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No v* tag on this branch, so nothing is released. Tag the current" \
+              "version first (for example v$(cat VERSION))."
+          fi
       - name: 📍 Record HEAD before semantic-release
         id: before
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: 🚀 Run semantic-release
         id: release
+        if: steps.baseline.outputs.tagged == 'true'
         uses: fulviofreitas/workflow-arsenal/.github/actions/semantic-release@7fcefdc57681a54229f0ae2c846f13d47e436e19 # v1.0.0
         with:
-          github-token: ${{ steps.app-token.outputs.token }}
+          github-token: ${{ github.token }}
           dry-run: ${{ github.event.inputs.dry_run || 'false' }}
       # @semantic-release/git commits the release before pushing it, so HEAD moves exactly when a
       # release is cut. A release the action did not report would skip the binaries silently.
@@ -177,8 +186,8 @@ jobs:
             echo "::error::Tag v$version does not exist."
             exit 1
           fi
-          if ! git merge-base --is-ancestor "refs/tags/v$version" origin/master; then
-            echo "::error::v$version is not on master."
+          if ! git merge-base --is-ancestor "refs/tags/v$version" origin/main; then
+            echo "::error::v$version is not on main."
             exit 1
           fi
           tagged=$(git show "refs/tags/v$version:Cargo.toml" | awk -F'"' '/^version = /{print $2; exit}')

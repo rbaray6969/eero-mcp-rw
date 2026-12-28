@@ -34,7 +34,7 @@ on:
         required: true
         type: string
   pull_request:
-    branches: [master]
+    branches: [main]
     paths:
       - ".github/workflows/build.yml"
       - ".github/workflows/release.yml"

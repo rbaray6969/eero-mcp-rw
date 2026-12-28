@@ -11,11 +11,11 @@ name: 🌈 zizmor
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths:
       - ".github/**"
   pull_request:
-    branches: [master]
+    branches: [main]
     paths:
       - ".github/**"
   schedule:
