@@ -10,10 +10,9 @@
 # Every cargo command that builds, checks, tests or documents runs with --locked, so CI never
 # silently re-resolves dependencies against a stale Cargo.lock.
 #
-# Pinning: every action is pinned to a full commit SHA. Renovate bumps the pins that carry a
-# `# vX.Y.Z` comment (helpers:pinGitHubActionDigests). The workflow-arsenal and
-# dtolnay/rust-toolchain pins follow their master branches, which Renovate cannot track: their
-# `# master @ <date>` comments record when they were pinned, and they are bumped by hand.
+# Pinning: every action is pinned to a full commit SHA and bumped by hand. The
+# dtolnay/rust-toolchain pins follow its master branch; their `# master @ <date>` comments record
+# when they were pinned.
 # ============================================================================
 
 name: 🧪 CI Pipeline

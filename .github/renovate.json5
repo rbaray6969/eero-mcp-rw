@@ -2,10 +2,18 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
 
   // Base configuration
-  extends: ["config:recommended", ":semanticCommits", "helpers:pinGitHubActionDigests"],
+  extends: ["config:recommended", ":semanticCommits"],
+
+  // The built-in GITHUB_TOKEN may not change workflow files, so action pins are bumped by hand.
+  enabledManagers: ["cargo"],
+
+  // Updates are tested and merged as branches (see renovate.yml). A branch that may not merge by
+  // itself, or whose tests fail, waits on the dashboard; open a pull request from it by hand.
+  automergeType: "branch",
+  prCreation: "approval",
 
   // Timezone for scheduling (used for prCreation hours if needed)
-  timezone: "America/Los_Angeles",
+  timezone: "America/New_York",
 
   // IMPORTANT: Explicitly set empty schedule to create PRs immediately
   // Without this, config:recommended applies a default schedule
@@ -57,7 +65,9 @@
   fetchChangeLogs: "pr",
 
   // Keep Cargo.lock in sync (binary crate: the lockfile is committed and CI builds with --locked)
-  lockFileMaintenance: { enabled: true, automerge: true, commitMessagePrefix: "chore(deps-cargo):" },
+  // This also replaces crates that were withdrawn or have a known vulnerability, which would
+  // otherwise fail the supply chain check and hold up releases.
+  lockFileMaintenance: { enabled: true, automerge: true, schedule: ["* * * * 1"], commitMessagePrefix: "chore(deps-cargo):" },
 
   // Package-specific rules
   packageRules: [
@@ -70,25 +80,8 @@
       groupName: "cargo-minor-patch",
       description: "Cargo minor/patch updates (auto-merge)",
       automerge: true,
-      automergeType: "pr",
-      automergeStrategy: "squash",
       commitMessagePrefix: "chore(deps-cargo):",
       commitMessageTopic: "cargo dependencies",
-    },
-
-    // ==========================================================================
-    // 🟢 GitHub Actions: Auto-merge minor/patch updates
-    // ==========================================================================
-    {
-      matchManagers: ["github-actions"],
-      matchUpdateTypes: ["minor", "patch"],
-      groupName: "github-actions",
-      description: "GitHub Actions minor/patch updates (auto-merge)",
-      automerge: true,
-      automergeType: "pr",
-      automergeStrategy: "squash",
-      commitMessagePrefix: "chore(deps-actions):",
-      commitMessageTopic: "github actions",
     },
 
     // ==========================================================================
@@ -99,7 +92,6 @@
       description: "Major updates require manual review",
       automerge: false,
       addLabels: ["major-update", "needs-review"],
-      reviewers: ["fulviofreitas"],
       commitMessagePrefix: "chore(deps-major):",
     },
 
@@ -116,7 +108,6 @@
       groupName: null,
       automerge: false,
       labels: ["dependencies", "renovate", "needs-review"],
-      reviewers: ["fulviofreitas"],
       commitMessagePrefix: "chore(deps-rusteero):",
       commitMessageTopic: "rusteero",
     },
