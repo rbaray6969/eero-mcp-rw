@@ -13,37 +13,37 @@
 
 # All GitHub Actions workflows - a change here can weaken the CI gate or alter
 # who can release.
-/.github/workflows/   @fulviofreitas
+/.github/workflows/   @rbaray6969
 
 # This file itself - prevent removing the owner rule via a sneaky PR.
-/.github/CODEOWNERS   @fulviofreitas
+/.github/CODEOWNERS   @rbaray6969
 
 # Renovate config - controls which dependency updates auto-merge and at what
 # cadence; loosening it could land an unreviewed compromised package.
-/.github/renovate.json5   @fulviofreitas
+/.github/renovate.json5   @rbaray6969
 
 # CI-enforced policy and release behaviour: deny.toml is the supply-chain gate
 # (allowed git sources, advisory ignores); .releaserc.json runs shell commands in
 # the release job; commitlint.config.js decides which commits pass; and
 # rust-toolchain.toml selects the toolchain CI builds with.
-/deny.toml              @fulviofreitas
-/.releaserc.json        @fulviofreitas
-/commitlint.config.js   @fulviofreitas
-/rust-toolchain.toml    @fulviofreitas
+/deny.toml              @rbaray6969
+/.releaserc.json        @rbaray6969
+/commitlint.config.js   @rbaray6969
+/rust-toolchain.toml    @rbaray6969
 
 # The files that enforce the read-only and secret-safety guarantees: the guard test (banned
 # and allowed lists, pinned exceptions), the hygiene test, the harness that mounts the write
 # tripwire, the redaction deny-list and the error mapping. Weakening any of them would let a
 # write path or a leaked secret through with a green build.
-/tests/read_only_guard.rs   @fulviofreitas
-/tests/public_hygiene.rs    @fulviofreitas
-/tests/common/mod.rs        @fulviofreitas
-/src/redact.rs              @fulviofreitas
-/src/errors.rs              @fulviofreitas
+/tests/read_only_guard.rs   @rbaray6969
+/tests/public_hygiene.rs    @rbaray6969
+/tests/common/mod.rs        @rbaray6969
+/src/redact.rs              @rbaray6969
+/src/errors.rs              @rbaray6969
 
 # The login module (the only code that signs in or out and writes a credential, and only
 # eero-mcp's own), the login tool (elicitation, the login lock, cancellation) and the subcommand
 # front end: a change here could widen what is written, logged or asked for.
-/src/auth.rs          @fulviofreitas
-/src/tools/login.rs   @fulviofreitas
-/src/cli.rs           @fulviofreitas
+/src/auth.rs          @rbaray6969
+/src/tools/login.rs   @rbaray6969
+/src/cli.rs           @rbaray6969
